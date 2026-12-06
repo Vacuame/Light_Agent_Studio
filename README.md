@@ -1,6 +1,8 @@
-# My Agent Studio
+# Light Agent Studio
 
 这是一个全Agent软件通用的Agent工作流框架，用来把一个通用 AI 助手拆成几个清晰角色，并通过文件完成协作、交接、记忆和质量检查。
+
+叫 Light Agent Studio 是因为我觉得工作流一定要轻，不然反而干扰Agent。
 
 ## 核心思路
 
