@@ -1,2 +1,0 @@
-实现给出的规划，编码、测试都归他管，不过测试和review这些一般是开subagent进行review
-

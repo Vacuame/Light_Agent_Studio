@@ -11,9 +11,17 @@
 - 当前角色设想：每项新任务先由任务负责人 `handle` 接手。负责人持续把用户目标转成可处理的工作，明确范围与完成标准，并对整项任务是否完成负责。用户于 2026-12-06 确认：`handle` 可以按需创建子 Agent，也可以自行调用工作技能执行具体任务，因此可以是整个任务唯一的 Agent。
 - 每个 `handle` 都有自己的任务专属工作区，内部包含 `task-files/`、`handoff-files/`，以及存在时的子 `handle` 工作区。顶层工作区位于工作流根目录的 `tasks/` 下；内部用途见下方“handle 工作区”。
 - 用户希望持续深入讨论某个复杂功能时，可手动开独立设计窗口；需要分别讨论多个模块时，还可在功能之下开模块设计窗口，形成“任务负责人 → 功能设计 → 模块设计”的三层窗口结构。这是按任务需要展开的关系。
-- 跨窗口交接由用户主动调用，早期设想入口为 `/handoff-window`。最新确定的一对一交接文档由 handoff 技能生成，存入对应任务工作区的 `handoff-files/`；任务内共享材料存入 `task-files/`，文件可按内容命名。
+- 跨独立窗口交接须由用户主动要求或有覆盖本次交接的已有授权；任务内子 Agent 的交接按当前委托执行。早期设想入口为 `/handoff-window`，当前一对一交接文档由 handoff 技能生成，存入对应任务工作区的 `handoff-files/`；任务内共享材料存入 `task-files/`，文件可按内容命名。
 - 对“可以汇报了”这一既有场景，手动发起后，用户期望接收窗口能自行阅读并留下回应或待裁决的问题。跨宿主的送达方式仍待验证。
 - 项目内设置 Agent 工作区，容纳工作流技能、项目信息和任务信息。`skills/` 的上层目录为工作流根目录，公共资料位于 `project-knowledge/`，任务位于 `tasks/`。各 skill 按当前步骤引用下一项能力，放行条件写在相关 skill 里。
+
+## 技能分组与调用
+
+2026-12-08，用户调整分类目录，并确定技能之间按名称调用：
+
+- 通常用于 Agent 首条信息的角色技能集中在 `skills/_tasks/`，包括 handle、design、implement、discuss、interrogate、code-review；维护技能集中在 `skills/_workflow-maintain/`。分类目录不改变技能名。
+- 技能之间使用名称调用，由宿主发现和定位；不写死技能文件路径，也不在 spawn-agent 中拼接或传递技能路径。
+- role 的工作环境路径，以及普通参考资料、模板和交接材料等文件路径继续保留。维护记录中的文件位置用于查阅，不作为技能调用方式。
 
 ## role 与公共工作环境
 
@@ -51,15 +59,15 @@
 - 当前角色目录和可创建的子 Agent 角色包括 `handle`、`design`、`implement`、`interrogate`、`code-review`。`discuss` 不列入可创建角色，后续扩展另行确定。
 - `handle` 必须能得知有哪些角色、各角色做什么以及如何加载角色技能。角色目录同时服务于自身临时承担专业职责和选择要创建的子 Agent，不只是一份子 Agent 类型清单。
 - `handle` 自己也可以承担目录中相应的工作。自行承担时使用对应角色技能；需要委派时通过 `spawn-agent` 创建相应角色的子 Agent。可创建角色包含 `handle`。
-- 各角色的详细提示词继续只在各自的 `SKILL.md` 中维护。已在 `Agent_Studio_V2/skills/handle/SKILL.md` 写入简短的角色用途和技能链接作为导航，并接入 `spawn-agent`；专业流程通过引用复用。
+- 各角色的详细提示词继续只在各自的 `SKILL.md` 中维护。`Agent_Studio_V2/skills/_tasks/handle/SKILL.md` 介绍角色用途，选用时调用同名技能，并通过 `spawn-agent` 委派；专业流程通过调用技能复用。
 
 ## spawn-agent 通用入口
 
 2026-12-06，用户明确 spawn-agent 应保持很薄，供多个角色复用。例如 implement 可以通过它创建加载 code-review 的审查子 Agent。
 
 - spawn-agent 只负责创建子 Agent、传入角色技能与自包含委托、接收返回；具体工作方法留在角色技能中。
-- 保留只加载角色、稍后派工的用法。角色路径与任务随创建传入，正常返回不要求报告加载方式。
-- 预计需多次使用、需要了解项目背景的子 Agent，先加载 role，再加载角色技能；临时处理自包含小任务的子 Agent 可省略 role。委托按实际选择传入技能列表及对应路径。
+- 保留只加载角色、稍后派工的用法。角色技能名与任务随创建传入，正常返回不要求报告加载方式。
+- 预计需多次使用、需要了解项目背景的子 Agent，先加载 role，再加载角色技能；临时处理自包含小任务的子 Agent 可省略 role。委托按实际选择传入有序的技能名称列表。
 - 宿主通信使用原生子 Agent 标识，兼容限制简要说明，不在技能里展开创建回执、后台等待或多种宿主分支流程。
 
 ## 工作技能与交互模式的组合
@@ -71,11 +79,21 @@
 - `manual-mode` 负责通用交互方式、逐步决策、授权约定以及按需调用 `grilling`。由用户选择何时启用该模式。
 - 工作技能不把 `manual-mode` 设为内置前置依赖，也不复制其中的通用交互和审批规则。后续 `handle`、`implement` 等工作技能沿用这一组合原则。
 - `discuss` 仅定义如何讨论，包括理解问题、解释与检验观点、处理分歧和延续对话。报告等产出由用户另行调用其他技能，不放进 `discuss` 的职责或流程。
-- 已据此修正 `Agent_Studio_V2/skills/design/SKILL.md`，移除自动加载 `manual-mode`、关联调用 `grilling` 以及通用交互审批要求。
+- 已据此修正 `Agent_Studio_V2/skills/_tasks/design/SKILL.md`，移除自动加载 `manual-mode`、关联调用 `grilling` 以及通用交互审批要求。
+
+## how、why 与设计调查
+
+2026-12-08，用户要求直接复制 pstack 的 how、why，再结合两项技能调整 design。
+
+- 从 `C:/Mine/Project/Learn/pstack_translated/how/SKILL.md` 与 `why/SKILL.md` 复制到 V2 的 `skills/how/`、`skills/why/`，作为可复用的调查技能。
+- 保留原文的方法。为供 design 主动调用，移除两者的 `disable-model-invocation: true`；how 的 Cursor 专用 Task 参数改为宿主工具创建一个只读调查子 Agent，并允许接收调用方的问题。
+- how 保留子端一次完成探索与解释、主端仅轻微编辑展示结果的流程。why 保留追溯引入及后续修改的提交和 PR 讨论、引用作者记录、区分推断和未知的完整要求。
+- design 在需要弄清既有系统机制或职责归属时调用 how；既有选择、约束或阈值的原因影响本次方案时调用 why。已有且仍适用的调查结果沿用，不要求每次设计固定运行两者。
+- design 的调查段只保留任务上下文、调用条件和结果处理：核对关键事实，将结果用于复用判断、设计约束和待验证假设。具体调查方法留在 how、why，避免调用后仍重复展开方法或后文已有的设计要求。
 
 ## interrogate 质询技能
 
-2026-12-06，用户确定以 pstack 的 `interrogate` 为主体，用 V1 `challenger` 修正方向，已写入 `Agent_Studio_V2/skills/interrogate/SKILL.md`。
+2026-12-06，用户确定以 pstack 的 `interrogate` 为主体，用 V1 `challenger` 修正方向，当前文件为 `Agent_Studio_V2/skills/_tasks/interrogate/SKILL.md`。
 
 - 保留主动寻找反例、通过运行核验行为失败、复核子 Agent 发现和允许没有发现的做法。
 - 补充对方案必要性、前提、既有机制、最小改动与复杂度的质询。有依据的设计疑问可以保留，与运行证实的缺陷和验证缺口区分。
@@ -91,9 +109,16 @@
 - 去掉原作者的 tracker/setup 依赖。范围与规格优先来自委托和明确上下文，支持当前工作树及新增文件的审查。
 - 组织完整审查时优先分维度委派；作为子 Agent 时直接执行指定维度或完整审查，向父端返回结果，不递归启动整套编排。
 - 吸收 V1 的引用支持性核查、否定性与全称判断的反证搜索、证据不足时如实说明缺口。未发现问题不等于证明正确。
-- 已接入 handle 的角色目录与 implement 的审查入口，详细审查方法在 `Agent_Studio_V2/skills/code-review/SKILL.md` 维护。
+- 已接入 handle 的角色目录与 implement 的审查入口，详细审查方法在 `Agent_Studio_V2/skills/_tasks/code-review/SKILL.md` 维护。
 
 ## 当前进展
+
+2026-12-08，全面检查后的处理决定：
+
+- handle 已通过角色技能支持自行承担专业工作，明确允许先 design 再 implement；进入相应技能后沿用其中的质询、审查规则。本轮未增加负责人层的独立质询触发。
+- 独立窗口交接的授权边界已补入 handoff，作为直接调用及其他技能转入时共同遵循的约定。
+- 长期文件机制暂时维持现状，不增加状态保存、恢复或公共知识维护流程。
+- 用户说明审查规则较多，已按两个角色分担不同 review；后续评估应看分工后的整体覆盖，不要求 code-review 单独承接旧 reviewer 的全部职责。本轮未修改审查技能。
 
 参考项目的提示词选材从 [Skill 检索入口](<C:/Mine/Project/LittleProjects/Light_Agent_Studio/维护区/参考项目 Skill 检索入口.md>) 开始。该入口按用途筛选候选，并链接 grill-me 与 pstack 的完整 Skill 用途索引，依据 2026-12-06 的本地译本整理。
 
