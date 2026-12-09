@@ -91,6 +91,14 @@
 - design 在需要弄清既有系统机制或职责归属时调用 how；既有选择、约束或阈值的原因影响本次方案时调用 why。已有且仍适用的调查结果沿用，不要求每次设计固定运行两者。
 - design 的调查段只保留任务上下文、调用条件和结果处理：核对关键事实，将结果用于复用判断、设计约束和待验证假设。具体调查方法留在 how、why，避免调用后仍重复展开方法或后文已有的设计要求。
 
+## research 资料研究
+
+2026-12-09，用户要求加入 research，已以 grill-me 的同名技能为基础写入 `Agent_Studio_V2/skills/research/SKILL.md`。
+
+- 保留一手资料调查、逐项引用来源和 Markdown 研究笔记三个核心要求，补充版本范围、事实与推断的区分，以及资料冲突和未知项。
+- 默认通过 spawn-agent 创建加载 research 的研究子 Agent，支持后台时主会话可继续独立工作；已受托执行本次研究的子 Agent 直接完成，缺少委派能力时当前会话自行研究。
+- 笔记保存到指定位置、已确定任务工作区的 task-files 或项目已有资料目录。research 作为通用技能按名称调用，不扩展长期角色目录，也不自动接入其他技能的执行流程。
+
 ## interrogate 质询技能
 
 2026-12-06，用户确定以 pstack 的 `interrogate` 为主体，用 V1 `challenger` 修正方向，当前文件为 `Agent_Studio_V2/skills/_tasks/interrogate/SKILL.md`。
